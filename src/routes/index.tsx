@@ -1,23 +1,37 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { Coffee } from "lucide-react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const BrewingBuddy = lazy(() => import("@/components/brewing/BrewingBuddy"));
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Brewing Buddy — Voice barista for coffee & gongfu tea" },
+      { name: "description", content: "Real-time bilingual voice assistant for specialty coffee and gongfu tea, with brew timers and a label scanner." },
+      { property: "og:title", content: "Brewing Buddy — Voice barista for coffee & gongfu tea" },
+      { property: "og:description", content: "Real-time bilingual voice assistant for specialty coffee and gongfu tea." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+function Loading() {
+  return (
+    <div className="grid min-h-screen place-items-center">
+      <Coffee className="size-10 animate-pulse text-primary" />
+    </div>
+  );
+}
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ClientOnly fallback={<Loading />}>
+      <Suspense fallback={<Loading />}>
+        <BrewingBuddy />
+      </Suspense>
+    </ClientOnly>
   );
 }

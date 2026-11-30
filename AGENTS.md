@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Brewing Buddy
+- Voice UI (`src/components/brewing/BrewingBuddy.tsx`) is lazy-loaded behind `<ClientOnly>` in `/`: the ElevenLabs SDK is browser-only and must not run during SSR.
+- Label scanning is a server function (`src/lib/scan-label.functions.ts`) not a Supabase Edge Function: this stack uses createServerFn; GEMINI_API_KEY stays server-side.
+- UI strings live in `src/lib/i18n.ts` (EN + PL); add every new string in both languages.
