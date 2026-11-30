@@ -13,8 +13,7 @@ import { scanLabel } from "@/lib/scan-label.functions";
 import { cn } from "@/lib/utils";
 
 const AGENT_ID = "agent_8001m8cpm7hjey99r30skzmaf2hg";
-// Replace with your repository URL once synced.
-const GITHUB_URL = "https://github.com/your-username/brewing-buddy";
+const GITHUB_URL = "https://github.com/klanuszka/brewing-buddy";
 
 const SAMPLES = [
   {
