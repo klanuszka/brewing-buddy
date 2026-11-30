@@ -31,5 +31,5 @@ use the editor.
 
 ## Brewing Buddy
 - Voice UI (`src/components/brewing/BrewingBuddy.tsx`) is lazy-loaded behind `<ClientOnly>` in `/`: the ElevenLabs SDK is browser-only and must not run during SSR.
-- Label scanning is a server function (`src/lib/scan-label.functions.ts`) not a Supabase Edge Function: this stack uses createServerFn; GEMINI_API_KEY stays server-side.
+- Label scanning is a server function (`src/lib/scan-label.functions.ts`) calling the Lovable AI Gateway SDK (google/gemini-3.8-flash, streamed): avoids free-tier Google 503s; no own key or manual timeout/retry, the SDK retries safely.
 - UI strings live in `src/lib/i18n.ts` (EN + PL); add every new string in both languages.

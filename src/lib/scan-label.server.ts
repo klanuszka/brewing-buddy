@@ -1,69 +1,57 @@
-const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+import { GatewayError, streamChatCompletion } from "@lovable.dev/ai-gateway";
+
+const MODEL = "google/gemini-3.8-flash";
 
 const PROMPT =
   "Read this coffee or tea package label and summarize it in 2 short English sentences: exact name, coffee/tea type, origin, flavor notes, and any printed brewing instructions. Do not invent missing details.";
 
 export type ScanResult =
   | { text: string; elapsedMs: number; thoughtsTokenCount: number; candidatesTokenCount: number }
-  | { error: string; status?: number; message?: string; elapsedMs?: number };
+  | { error: string; status?: number | undefined; message?: string; elapsedMs?: number };
 
-// Tried in order: on HTTP 400 we fall back to the next thinking config.
-const THINKING_CONFIGS: (Record<string, unknown> | undefined)[] = [
-  { thinkingLevel: "minimal" },
-  { thinkingBudget: 0 },
-  undefined,
-];
-
+// Calls the Lovable AI Gateway. The SDK already retries safe 429/503 cases itself.
 export async function scanLabelWithGemini(imageBase64: string): Promise<ScanResult> {
-  const key = (process.env["GEMINI_API_KEY"] ?? "").trim();
-  if (!key) return { error: "missing_api_key" };
-
   const started = Date.now();
-  let res: Response | undefined;
-  let body = "";
-  for (const thinkingConfig of THINKING_CONFIGS) {
-    res = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [
-          { parts: [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: imageBase64 } }] },
-        ],
-        generationConfig: { temperature: 0.1, ...(thinkingConfig ? { thinkingConfig } : {}) },
-      }),
+  try {
+    const stream = await streamChatCompletion({
+      model: MODEL,
+      temperature: 0.1,
+      reasoning_effort: "minimal",
+      stream_options: { include_usage: true },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: PROMPT },
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
+          ],
+        },
+      ],
     });
-    if (res.status !== 400) break;
-    body = await res.text();
-    console.warn(`Gemini 400 with thinkingConfig=${JSON.stringify(thinkingConfig)}: ${body}`);
-  }
-  const elapsedMs = Date.now() - started;
-
-  if (!res!.ok) {
-    if (res!.status !== 400) body = await res!.text();
-    let message = body;
-    try {
-      message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body;
-    } catch {
-      // keep raw body
+    let text = "";
+    let thoughts = 0;
+    let output = 0;
+    for await (const ev of stream) {
+      if ("error" in ev && ev.error) {
+        const err = ev.error as { message?: string };
+        return { error: "upstream_error", message: err.message ?? "Stream error", elapsedMs: Date.now() - started };
+      }
+      text += ev.choices?.[0]?.delta?.content ?? "";
+      if (ev.usage) {
+        output = ev.usage.completion_tokens ?? output;
+        thoughts = ev.usage.completion_tokens_details?.reasoning_tokens ?? thoughts;
+      }
     }
-    console.error(`Gemini failed [${res!.status}]: ${body}`);
-    return { error: "upstream_error", status: res!.status, message, elapsedMs };
+    const elapsedMs = Date.now() - started;
+    text = text.trim();
+    if (!text) return { error: "empty", elapsedMs };
+    return { text, elapsedMs, thoughtsTokenCount: thoughts, candidatesTokenCount: output };
+  } catch (e) {
+    const elapsedMs = Date.now() - started;
+    if (e instanceof GatewayError) {
+      console.error(`Gateway failed [${e.code} ${e.httpStatus ?? ""}]: ${e.message}`, e.ids);
+      return { error: e.code, status: e.httpStatus, message: e.message, elapsedMs };
+    }
+    throw e;
   }
-  const json = (await res!.json()) as {
-    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-    usageMetadata?: { thoughtsTokenCount?: number; candidatesTokenCount?: number };
-  };
-  const text = json.candidates?.[0]?.content?.parts
-    ?.filter((p) => !p.thought)
-    .map((p) => p.text ?? "")
-    .join("")
-    .trim();
-  if (!text) return { error: "empty", elapsedMs };
-  return {
-    text,
-    elapsedMs,
-    thoughtsTokenCount: json.usageMetadata?.thoughtsTokenCount ?? 0,
-    candidatesTokenCount: json.usageMetadata?.candidatesTokenCount ?? 0,
-  };
 }
