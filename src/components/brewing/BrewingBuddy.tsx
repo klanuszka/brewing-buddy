@@ -353,7 +353,7 @@ function LabelCard({ t, labelText, setLabelText, pushContext, log }: {
       log("scan", `Uploading label (${Math.round((image.length * 0.75) / 1024)} KB)`);
       const res = await scan({ data: { image } });
       if ("text" in res) {
-        log("scan", "Label read by Gemini");
+        log("scan", `Label read in ${(res.elapsedMs / 1000).toFixed(1)}s (thoughts: ${res.thoughtsTokenCount}, output: ${res.candidatesTokenCount} tokens)`);
         pushContext(res.text);
       } else {
         log("error", `scan-label: ${res.error}${"status" in res && res.status ? ` [HTTP ${res.status}]` : ""}${"message" in res && res.message ? ` ${res.message}` : ""}`);

@@ -1,7 +1,7 @@
-// Resize to max 1024px width, JPEG 0.8, return raw base64 (no data: prefix).
+// Resize to max 768px width, JPEG 0.75, return raw base64 (no data: prefix).
 export async function compressImage(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1024 / bitmap.width);
+  const scale = Math.min(1, 768 / bitmap.width);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -9,7 +9,7 @@ export async function compressImage(file: File): Promise<string> {
   if (!ctx) throw new Error("Canvas unsupported");
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
   return dataUrl.split(",")[1] ?? "";
 }
 
