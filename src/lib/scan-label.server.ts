@@ -5,9 +5,9 @@ const PROMPT = `You are reading a photo of a specialty coffee or tea label.
 Extract: the coffee/tea name (include pinyin if the name is Chinese), type, origin, roast level or processing, flavor notes, and any brewing instructions printed on the label (water temperature, time, ratio, method).
 Reply with exactly 2 concise English sentences, plain text, no markdown. If something is not on the label, leave it out. If the image is not a coffee or tea label, reply "No coffee or tea label detected."`;
 
-export async function scanLabelWithGemini(imageBase64: string): Promise<{ text: string } | { error: string }> {
-  const key = process.env["GEMINI_API_KEY"];
-  if (!key) return { error: "not_configured" };
+export async function scanLabelWithGemini(imageBase64: string): Promise<{ text: string } | { error: string; status?: number; message?: string }> {
+  const key = (process.env["GEMINI_API_KEY"] ?? "").trim();
+  if (!key) return { error: "missing_api_key" };
 
   const res = await fetch(GEMINI_URL, {
     method: "POST",
@@ -20,8 +20,15 @@ export async function scanLabelWithGemini(imageBase64: string): Promise<{ text: 
     }),
   });
   if (!res.ok) {
-    console.error(`Gemini failed [${res.status}]: ${await res.text()}`);
-    return { error: "provider_failed" };
+    const body = await res.text();
+    let message = body;
+    try {
+      message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body;
+    } catch {
+      // keep raw body
+    }
+    console.error(`Gemini failed [${res.status}]: ${body}`);
+    return { error: "upstream_error", status: res.status, message };
   }
   const json = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];

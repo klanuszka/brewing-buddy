@@ -356,7 +356,7 @@ function LabelCard({ t, labelText, setLabelText, pushContext, log }: {
         log("scan", "Label read by Gemini");
         pushContext(res.text);
       } else {
-        log("error", `scan-label: ${res.error}`);
+        log("error", `scan-label: ${res.error}${"status" in res && res.status ? ` [HTTP ${res.status}]` : ""}${"message" in res && res.message ? ` ${res.message}` : ""}`);
         toast.error(t.scanFail);
       }
     } catch (e) {
