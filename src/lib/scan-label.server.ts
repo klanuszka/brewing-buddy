@@ -1,5 +1,5 @@
 const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
 
 const PROMPT = `You are reading a photo of a specialty coffee or tea label.
 Extract: the coffee/tea name (include pinyin if the name is Chinese), type, origin, roast level or processing, flavor notes, and any brewing instructions printed on the label (water temperature, time, ratio, method).
